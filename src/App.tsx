@@ -6,10 +6,109 @@ import { useRig } from './store/rigStore';
 import { createCaptureRenderer } from './render/createCaptureRenderer';
 import { PRESETS } from './presets/presets';
 import { GENERIC_HEAD, isAllowedSubjectFile } from './subject/subjectSource';
+import type { Light } from './domain/types';
 
 const renderer = createCaptureRenderer();
 
-interface Capture { id: string; url: string; }
+interface Capture {
+  id: string;
+  url: string;
+}
+
+const PRESET_SIGNATURES = PRESETS.map((p) => ({
+  name: p.name,
+  lights: p.build(),
+}));
+
+function lightsMatchPreset(current: Light[], template: Light[]): boolean {
+  if (current.length !== template.length) return false;
+  return current.every((l, i) => {
+    const t = template[i];
+    return (
+      l.role === t.role &&
+      l.modifierSizeCm === t.modifierSizeCm &&
+      (l.feather ?? 0) === (t.feather ?? 0) &&
+      (l.grid ?? false) === (t.grid ?? false) &&
+      Math.abs(l.angleDeg - t.angleDeg) < 0.5 &&
+      Math.abs(l.distanceM - t.distanceM) < 0.02 &&
+      Math.abs(l.heightM - t.heightM) < 0.02 &&
+      Math.abs(l.tiltDeg - t.tiltDeg) < 0.5 &&
+      Math.abs(l.power - t.power) < 0.01 &&
+      l.kelvin === t.kelvin
+    );
+  });
+}
+
+function BrandEmblem() {
+  return (
+    <svg className="studio-brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="#1a1d22" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
+      <circle cx="32" cy="30" r="14" fill="none" stroke="#f5c96b" strokeWidth="4" />
+      <circle cx="32" cy="30" r="6" fill="#f5c96b" />
+      <path d="M22 48h20" stroke="#f2f3f5" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ShutterIcon() {
+  return (
+    <svg className="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="8" cy="8" r="2.5" fill="currentColor" />
+      <path d="M8 1.75v2M8 12.25v2M1.75 8h2M12.25 8h2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ResetIcon() {
+  return (
+    <svg className="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M3.25 7.75A4.75 4.75 0 1 1 4.65 11.1"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M2.5 4.5v3.25h3.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function UploadIcon() {
+  return (
+    <svg className="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M8 10.5V3.25M8 3.25 5.25 6M8 3.25 10.75 6"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M3 11.25v1.25a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1.25"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function ViewfinderReticle() {
+  return (
+    <svg className="stage-empty-reticle" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="11" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" />
+      <circle cx="20" cy="20" r="2.5" stroke="currentColor" strokeWidth="1" />
+      <path d="M20 4v5M20 31v5M4 20h5M31 20h5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export function App() {
   const [captures, setCaptures] = useState<Capture[]>([]);
@@ -17,6 +116,9 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [subjectError, setSubjectError] = useState<string | null>(null);
   const seq = useRef(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const lights = useRig((s) => s.rig.lights);
   const setLights = useRig((s) => s.setLights);
   const resetRig = useRig((s) => s.resetRig);
   const subjectModel = useRig((s) => s.rig.subject.model);
@@ -49,82 +151,197 @@ export function App() {
     setSubjectModel(URL.createObjectURL(file));
   }
 
+  function onResetSubject() {
+    setSubjectModel(GENERIC_HEAD);
+    setSubjectError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }
+
   const chosen = captures.filter((c) => selected.includes(c.id));
   const compare = chosen.length === 2;
   const customSubject = subjectModel !== GENERIC_HEAD;
+  const activePresetName = PRESET_SIGNATURES.find((p) => lightsMatchPreset(lights, p.lights))?.name ?? null;
 
   return (
-    <div style={{ display: 'flex', gap: 24, padding: 24, alignItems: 'flex-start' }}>
-      <div>
-        <h2 style={{ marginTop: 0 }}>LIGHT ROOM</h2>
-        <div style={{ fontSize: 11, color: '#9aa0a6', margin: '0 0 4px' }}>Plan (top-down)</div>
-        <PlanView />
-        <div style={{ fontSize: 11, color: '#9aa0a6', margin: '12px 0 4px' }}>Elevation (side)</div>
-        <ElevationView />
-        <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
-          <button onClick={capture} disabled={busy}
-                  style={{ padding: '10px 18px', fontSize: 15, cursor: 'pointer' }}>
-            {busy ? 'Rendering…' : '📷 Capture'}
-          </button>
-          <button onClick={resetRig} title="Restore the default lighting (keeps your subject)"
-                  style={{ padding: '10px 18px', fontSize: 15, cursor: 'pointer' }}>
-            ↺ Reset
-          </button>
+    <div className="studio-shell">
+      <header className="studio-header">
+        <div className="studio-brand">
+          <BrandEmblem />
+          <h1 className="studio-wordmark">LIGHT ROOM</h1>
         </div>
-        <div style={{ marginTop: 14 }}>
-          <div style={{ fontSize: 12, color: '#9aa0a6', marginBottom: 4 }}>Presets</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxWidth: 320 }}>
-            {PRESETS.map((p) => (
-              <button key={p.name} title={p.description}
-                      onClick={() => setLights(p.build())}
-                      style={{ padding: '5px 9px', fontSize: 12, cursor: 'pointer' }}>
+
+        <div className="header-divider" aria-hidden="true" />
+
+        <nav className="presets-bar" aria-label="Lighting presets">
+          <span className="presets-label">Presets</span>
+          {PRESETS.map((p) => {
+            const isActive = activePresetName === p.name;
+            return (
+              <button
+                key={p.name}
+                type="button"
+                title={p.description}
+                aria-pressed={isActive}
+                className={`preset-btn${isActive ? ' preset-btn--active' : ''}`}
+                onClick={() => setLights(p.build())}
+              >
                 {p.name}
               </button>
-            ))}
-          </div>
+            );
+          })}
+        </nav>
+
+        <div className="header-actions">
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={resetRig}
+            title="Restore the default lighting (keeps your subject)"
+          >
+            <ResetIcon />
+            <span>Reset</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={capture}
+            disabled={busy}
+          >
+            {busy ? <span className="btn-spinner" aria-hidden="true" /> : <ShutterIcon />}
+            <span>{busy ? 'Rendering…' : 'Capture'}</span>
+          </button>
         </div>
-        <div style={{ marginTop: 14, maxWidth: 320 }}>
-          <div style={{ fontSize: 12, color: '#9aa0a6', marginBottom: 4 }}>
-            Subject: {customSubject ? 'your model' : 'generic head'}
+      </header>
+
+      <main className="studio-workspace">
+        <aside className="studio-dock" aria-label="Studio lighting diagrams and subject">
+          <div className="dock-diagrams">
+            <section className="diagram-card">
+              <div className="diagram-header">
+                <span className="eyebrow">Plan (top-down)</span>
+                <span className="diagram-meta">{lights.length} {lights.length === 1 ? 'light' : 'lights'}</span>
+              </div>
+              <PlanView />
+            </section>
+
+            <section className="diagram-card">
+              <div className="diagram-header">
+                <span className="eyebrow">Elevation (side)</span>
+                <span className="diagram-meta">0.2–3.0m</span>
+              </div>
+              <ElevationView />
+            </section>
           </div>
-          <input type="file" accept=".glb,.gltf" onChange={onUploadSubject} style={{ fontSize: 12 }} />
-          {customSubject && (
-            <button onClick={() => { setSubjectModel(GENERIC_HEAD); setSubjectError(null); }}
-                    style={{ marginLeft: 8, fontSize: 12, cursor: 'pointer' }}>
-              Reset
-            </button>
+
+          <section className="subject-card" aria-label="Subject model">
+            <div className="subject-header">
+              <span className="subject-status">
+                Subject: <span className="subject-status-value">{customSubject ? 'your model' : 'generic head'}</span>
+              </span>
+              <span className="diagram-meta">.glb / .gltf</span>
+            </div>
+
+            <div className="subject-controls">
+              <label className="subject-upload-trigger">
+                <UploadIcon />
+                <span>Upload .glb / .gltf</span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".glb,.gltf"
+                  onChange={onUploadSubject}
+                  className="sr-only-input"
+                />
+              </label>
+              {customSubject && (
+                <button
+                  type="button"
+                  className="btn btn-ghost subject-reset-btn"
+                  onClick={onResetSubject}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+
+            {subjectError && (
+              <div className="subject-error" role="alert">
+                {subjectError}
+              </div>
+            )}
+          </section>
+        </aside>
+
+        <section className="studio-stage-col" aria-label="Portrait capture stage">
+          <div className="capture-stage">
+            {chosen.length === 0 && (
+              <div className="stage-empty">
+                <span className="stage-empty-corner stage-empty-corner--tl" aria-hidden="true" />
+                <span className="stage-empty-corner stage-empty-corner--tr" aria-hidden="true" />
+                <span className="stage-empty-corner stage-empty-corner--bl" aria-hidden="true" />
+                <span className="stage-empty-corner stage-empty-corner--br" aria-hidden="true" />
+                <ViewfinderReticle />
+                <span className="stage-empty-text">Press Capture to shoot</span>
+              </div>
+            )}
+
+            {chosen.length === 1 && (
+              <div className="capture-single">
+                <img
+                  key={chosen[0].id}
+                  src={chosen[0].url}
+                  alt="capture"
+                  className="capture-single-img"
+                />
+              </div>
+            )}
+
+            {compare && (
+              <div className="capture-compare" data-testid="compare-stage">
+                {chosen.map((c, idx) => (
+                  <div key={c.id} className="capture-compare-slot">
+                    <span className="stage-badge" aria-label={`Compare slot ${idx === 0 ? 'A' : 'B'}`}>
+                      {idx === 0 ? 'A' : 'B'}
+                    </span>
+                    <img src={c.url} alt="capture" className="capture-compare-img" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {captures.length > 0 && (
+            <section className="gallery-panel" aria-label="Capture gallery">
+              <div className="gallery-header">
+                <span className="gallery-helper">Gallery — click to view, click two to compare</span>
+                <span className="gallery-count">{captures.length}/12</span>
+              </div>
+              <div className="gallery-strip">
+                {captures.map((c) => {
+                  const isSelected = selected.includes(c.id);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`gallery-thumb-btn${isSelected ? ' gallery-thumb-btn--selected' : ''}`}
+                      aria-pressed={isSelected}
+                      onClick={() => toggleSelect(c.id)}
+                    >
+                      <img src={c.url} alt="thumbnail" className="gallery-thumb-img" />
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
           )}
-          {subjectError && <div style={{ color: '#e2725b', fontSize: 12, marginTop: 4 }}>{subjectError}</div>}
-        </div>
-      </div>
+        </section>
 
-      <LightProperties />
-
-      <div style={{ width: 384 }}>
-        <div style={{ minHeight: 300, background: '#15171b', borderRadius: 8, padding: 8,
-                      display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
-          {chosen.length === 0 && <span style={{ color: '#6b7280' }}>Press Capture to shoot</span>}
-          {chosen.map((c) => (
-            <img key={c.id} src={c.url} alt="capture"
-                 style={{ maxWidth: compare ? '50%' : '100%', borderRadius: 6 }} />
-          ))}
-        </div>
-        {captures.length > 0 && (
-          <>
-            <div style={{ fontSize: 12, color: '#9aa0a6', margin: '12px 0 4px' }}>
-              Gallery — click to view, click two to compare
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {captures.map((c) => (
-                <img key={c.id} src={c.url} alt="thumbnail"
-                     onClick={() => toggleSelect(c.id)}
-                     style={{ width: 64, height: 85, objectFit: 'cover', borderRadius: 4, cursor: 'pointer',
-                              outline: selected.includes(c.id) ? '2px solid #ffd36b' : '2px solid transparent' }} />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+        <aside className="studio-inspector" aria-label="Camera and light inspector">
+          <LightProperties />
+        </aside>
+      </main>
     </div>
   );
 }

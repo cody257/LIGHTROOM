@@ -1,0 +1,52 @@
+:root {
+  /* Surfaces (color-neutral studio graphite) */
+  --bg-app: #0b0c0e;
+  --bg-well: #060708;
+  --bg-surface: #121417;
+  --bg-diagram: #0e1013;
+  --bg-elevated: #1a1d22;
+  --bg-hover: #23272f;
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  /* Text */
+  --text-primary: #f2f3f5;
+  --text-secondary: #9ca3af;
+  --text-muted: #68707d;
+
+  /* Accent (Tungsten Gold) */
+  --accent: #f5c96b;
+  --accent-hover: #f8d688;
+  --accent-muted: rgba(245, 201, 107, 0.14);
+  --accent-ink: #111214;
+
+  /* Semantic */
+  --talent: #5b9bf8;
+  --danger: #f06a5b;
+  --danger-bg: rgba(240, 106, 91, 0.12);
+
+  /* Typography */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing (4px base) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Radii */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 12px;
+
+  /* Layout */
+  --topbar-h: 48px;
+}
