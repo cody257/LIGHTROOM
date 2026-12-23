@@ -38,6 +38,7 @@ input {
   flex-direction: column;
   background: var(--bg-app);
   color: var(--text-primary);
+  overflow-x: clip;
 }
 
 /* ==========================================================================
@@ -1182,6 +1183,10 @@ input {
     border-left: 0;
     border-bottom: 1px solid var(--border-subtle);
     padding: var(--sp-4) var(--sp-3);
+  }
+
+  .inspector-divider {
+    margin: 0 calc(var(--sp-3) * -1);
   }
 
   .subject-card {
