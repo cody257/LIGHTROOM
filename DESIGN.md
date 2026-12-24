@@ -101,13 +101,17 @@
 1. **Left Dock (`352px`, `--bg-surface`, right hairline border, internal `overflow-y: auto` if short viewport):**
    - **Plan (top-down)** diagram card:
      - Responsive SVG with `viewBox="0 0 320 320"` (`width: 100%; height: auto; touch-action: none`).
-     - Architectural dark grid (`--bg-diagram`) with subtle concentric `1m`, `2m`, `3m` distance rings (`r = 80, 160` plus axis crosshairs & subtle distance labels), Talent marker at center, crisp vector Camera indicator at `(0°, 1.4m)`.
-     - Light nodes tinted subtly by `kelvinToRgb(light.kelvin)` core with Tungsten Gold selection ring (`--accent`), dashed aim ray to center, and `tabular-nums` `{Math.round(l.angleDeg)}°` readout.
+     - Architectural dark grid (`--bg-diagram`) scaled at `40 px/m` with concentric `1m`, `2m`, `3m` dashed rings plus a `3.5m` outer boundary ring (`r = 40, 80, 120, 140` with axis crosshairs & distance labels) so the full `0.4–3.5 m` throw never clips off-canvas; Talent marker at center with a facing chevron synced to `headTurnDeg`; crisp vector Camera indicator at `(0°, 1.4m)`.
+     - Light nodes tinted subtly by `kelvinToRgb(light.kelvin)` core with Tungsten Gold selection ring (`--accent`), dashed aim ray to center, and `tabular-nums` `{Math.round(l.angleDeg)}°` readout (active light painted last so overlapping nodes stay grabbable).
      - Pointer capture (`setPointerCapture`) + `viewBox`-scaled pointer coordinates so drags stay locked and accurate at any rendered size.
    - **Elevation (side)** diagram card:
      - Responsive SVG with `viewBox="0 0 320 240"` (`width: 100%; height: auto; touch-action: none`).
      - Subtle horizontal height ticks (`1m`, `2m`, `3m`), crisp floor baseline + `"floor"` label, Talent head/posture marker + `"Talent"` label, live tilt aim ray (`tiltDeg`), matching Kelvin-tinted draggable light nodes + `{l.heightM.toFixed(1)}m` readout.
      - Pointer capture + `viewBox`-scaled coordinates; exact `distanceM` (`0.4–3.5`) and `heightM` (`0.2–3.0`) clamping preserved.
+   - **Subject angle (`SubjectPoseView.tsx`)** card (directly beneath Elevation):
+     - Lightweight on-demand Three.js preview of the active subject head (generic or uploaded `.glb`/`.gltf`), draggable horizontally across `-90°` to `+90°`.
+     - Centered `-90°` to `+90°` slider (`1°` steps, `0°` center tick, tabular degree readout) plus 5 quick-snap pills: `-90°` (left profile), `-45°`, `0°` (face-on), `+45°`, `+90°` (right profile).
+     - Syncs with the Plan View Talent facing chevron and rotates the subject around its vertical centroid pivot on Capture.
    - **Subject** footer card:
      - Status label (`Subject: generic head` / `Subject: your model`).
      - Clean styled upload trigger wrapping/labeling the native `<input type="file" accept=".glb,.gltf" />` (so native file picker and Testing Library queries remain intact).
@@ -127,7 +131,7 @@
 3. **Right Inspector (`288px`, `--bg-surface`, left hairline border, `overflow-y: auto`):**
    - **Camera** section:
      - `Exposure` slider (`-4` to `4`, step `0.1`, `{rig.camera.exposure.toFixed(1)} EV`) with subtle `0` center tick mark.
-   - **Selected light** section (with role pill badge e.g. `KEY` / `FILL` in header so multi-light presets like `Clamshell` are immediately clear):
+   - **Selected light** section (`KEY` and `FILL` always visible in the header; `FILL` starts unselected/off by default, clicking `FILL` adds and selects it, and once enabled it persists across single-light preset switches until disabled via `×` on the `FILL` chip or top-bar `Reset`):
      - *Modifier* subgroup:
        - `Size` (`20–200`, step `5`, `{light.modifierSizeCm} cm`)
        - `Feather` (`0–1`, step `0.05`, `{Math.round((light.feather ?? 0) * 100)}%`)
@@ -154,11 +158,14 @@
 ---
 
 ## 7. Verification & Parity Tests
-- Keep all 12 existing test suites (58 tests) passing unchanged.
-- Add `src/App.test.tsx` with 5 focused React Testing Library parity tests:
+- Keep all 12 existing test suites (58 tests + `setHeadTurn` store test) passing unchanged.
+- `src/App.test.tsx` covers 8 focused React Testing Library parity & feature tests:
   1. All primary controls, 5 presets, diagrams, subject upload, Exposure, and all 7 Selected Light controls render with exact `min`/`max`/`step` attributes.
   2. Adjusting Exposure and all 7 light controls updates the Zustand rig store and formatted readouts.
   3. Clicking `Clamshell` loads 2 lights; clicking `Reset` restores defaults while preserving a custom subject.
   4. Invalid subject upload shows `'Use a .glb or .gltf file under 50 MB'`; resetting custom subject restores `'generic head'`.
   5. Mocked Capture adds shots to the gallery and selecting 2 thumbnails enters side-by-side A/B compare mode.
+  6. Plan View keeps light handles strictly inside `320×320` at max `3.5 m` distance across all cardinal angles.
+  7. `FILL` starts unselected by default, enables and persists across single-light presets, and removes cleanly on disable.
+  8. Subject Angle rotates across `-90°` to `+90°` via quick-snap presets and continuous slider.
 - Production build (`npm run build`) must pass with zero TypeScript or Vite errors.
