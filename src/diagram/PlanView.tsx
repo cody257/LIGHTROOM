@@ -64,6 +64,7 @@ export function PlanView() {
   }
 
   const camera = polarToXY(0, 1.4, SCALE, CENTER);
+  const headTurnDeg = rig.subject.headTurnDeg ?? 0;
   const multiLight = rig.lights.length > 1;
   // Paint selected light last so it stays on top when two lights are near each other.
   const orderedLights = [...rig.lights].sort((a, b) =>
@@ -124,16 +125,18 @@ export function PlanView() {
         strokeDasharray="2 3"
       />
 
-      {/* Talent marker (center, facing camera) */}
+      {/* Talent marker (center, facing chevron synced with subject headTurnDeg) */}
       <g>
-        <path
-          d={`M ${CENTER.x - 3.5} ${CENTER.y + 9.5} L ${CENTER.x} ${CENTER.y + 14} L ${CENTER.x + 3.5} ${CENTER.y + 9.5}`}
-          fill="none"
-          stroke="#5b9bf8"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <g transform={`rotate(${-headTurnDeg} ${CENTER.x} ${CENTER.y})`}>
+          <path
+            d={`M ${CENTER.x - 3.5} ${CENTER.y + 9.5} L ${CENTER.x} ${CENTER.y + 14.5} L ${CENTER.x + 3.5} ${CENTER.y + 9.5}`}
+            fill="none"
+            stroke="#5b9bf8"
+            strokeWidth={1.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
         <circle
           cx={CENTER.x}
           cy={CENTER.y}

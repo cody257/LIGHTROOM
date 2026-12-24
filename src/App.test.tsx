@@ -276,4 +276,36 @@ describe('App studio UI parity', () => {
     expect(useRig.getState().rig.lights[0].role).toBe('key');
     expect(screen.getByRole('button', { name: 'FILL' })).toHaveAttribute('aria-pressed', 'false');
   });
+
+  it('rotates the subject across -90° to +90° via quick presets and continuous slider', () => {
+    render(<App />);
+
+    const slider = screen.getByLabelText('Subject rotation');
+    expect(slider).toHaveAttribute('min', '-90');
+    expect(slider).toHaveAttribute('max', '90');
+    expect(slider).toHaveAttribute('step', '1');
+    expect(useRig.getState().rig.subject.headTurnDeg).toBe(0);
+
+    // Quick-snap buttons cover both profiles (-90°, +90°), both 3/4 views (-45°, +45°), and front (0°)
+    fireEvent.click(screen.getByRole('button', { name: '-90°' }));
+    expect(useRig.getState().rig.subject.headTurnDeg).toBe(-90);
+
+    fireEvent.click(screen.getByRole('button', { name: '-45°' }));
+    expect(useRig.getState().rig.subject.headTurnDeg).toBe(-45);
+
+    fireEvent.click(screen.getByRole('button', { name: '+45°' }));
+    expect(useRig.getState().rig.subject.headTurnDeg).toBe(45);
+
+    fireEvent.click(screen.getByRole('button', { name: '+90°' }));
+    expect(useRig.getState().rig.subject.headTurnDeg).toBe(90);
+
+    // Continuous intermediate angle via slider
+    fireEvent.change(slider, { target: { value: '23' } });
+    expect(useRig.getState().rig.subject.headTurnDeg).toBe(23);
+    expect(screen.getByText('+23°')).toBeInTheDocument();
+
+    // Return to face-on
+    fireEvent.click(screen.getByRole('button', { name: '0°' }));
+    expect(useRig.getState().rig.subject.headTurnDeg).toBe(0);
+  });
 });

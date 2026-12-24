@@ -30,6 +30,14 @@ describe('rigStore', () => {
     useRig.getState().setSubjectModel('blob:abc');
     expect(useRig.getState().rig.subject.model).toBe('blob:abc');
   });
+  it('setHeadTurn updates and clamps headTurnDeg to [-90, 90]', () => {
+    useRig.getState().setHeadTurn(45);
+    expect(useRig.getState().rig.subject.headTurnDeg).toBe(45);
+    useRig.getState().setHeadTurn(-120);
+    expect(useRig.getState().rig.subject.headTurnDeg).toBe(-90);
+    useRig.getState().setHeadTurn(150);
+    expect(useRig.getState().rig.subject.headTurnDeg).toBe(90);
+  });
   it('removeLight removes and clears selection', () => {
     const id = useRig.getState().rig.lights[0].id;
     useRig.getState().selectLight(id);

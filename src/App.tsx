@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { PlanView } from './diagram/PlanView';
 import { ElevationView } from './diagram/ElevationView';
+import { SubjectPoseView } from './diagram/SubjectPoseView';
 import { LightProperties } from './panels/LightProperties';
 import { useRig } from './store/rigStore';
 import { createCaptureRenderer } from './render/createCaptureRenderer';
@@ -258,6 +259,8 @@ export function App() {
               </div>
               <ElevationView />
             </section>
+
+            <SubjectPoseView />
           </div>
 
           <section className="subject-card" aria-label="Subject model">

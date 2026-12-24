@@ -29,7 +29,11 @@ export class RasterCaptureRenderer implements CaptureRenderer {
     floor.receiveShadow = true;
     scene.add(floor);
 
-    scene.add(await loadSubjectHead(rig.subject.model));
+    const head = (await loadSubjectHead(rig.subject.model)).clone(true);
+    const subjectPivot = new THREE.Group();
+    subjectPivot.add(head);
+    subjectPivot.rotation.y = ((rig.subject.headTurnDeg ?? 0) * Math.PI) / 180;
+    scene.add(subjectPivot);
 
     for (const light of rig.lights) {
       const p = buildLightProps(light);

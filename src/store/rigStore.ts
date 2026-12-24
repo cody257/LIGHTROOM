@@ -14,6 +14,7 @@ interface RigState {
   setLights: (lights: Light[]) => void;
   setExposure: (ev: number) => void;
   setSubjectModel: (model: string) => void;
+  setHeadTurn: (deg: number) => void;
   resetRig: () => void;
 }
 
@@ -41,6 +42,16 @@ export const useRig = create<RigState>((set) => ({
   setExposure: (ev) => set((s) => ({ rig: { ...s.rig, camera: { ...s.rig.camera, exposure: ev } } })),
   setSubjectModel: (model) =>
     set((s) => ({ rig: { ...s.rig, subject: { ...s.rig.subject, model } } })),
+  setHeadTurn: (deg) =>
+    set((s) => ({
+      rig: {
+        ...s.rig,
+        subject: {
+          ...s.rig.subject,
+          headTurnDeg: Math.max(-90, Math.min(90, Math.round(deg))),
+        },
+      },
+    })),
   resetRig: () =>
     set((s) => ({ rig: { ...makeDefaultRig(), subject: s.rig.subject }, selectedLightId: null })),
 }));

@@ -21,7 +21,7 @@ export interface Light {
 
 export interface Subject {
   model: string;           // 'genericHead'
-  headTurnDeg: 0 | 45;
+  headTurnDeg: number;     // -90..90 degrees (0 = front, ±45 = three-quarter, ±90 = profile)
 }
 
 export interface CameraConfig {
