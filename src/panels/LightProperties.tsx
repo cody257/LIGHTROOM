@@ -2,6 +2,18 @@ import type React from 'react';
 import { useRig } from '../store/rigStore';
 import { kelvinToRgb } from '../domain/color';
 
+const DEFAULT_FILL_LIGHT = {
+  role: 'fill' as const,
+  modifier: 'strip' as const,
+  modifierSizeCm: 120,
+  angleDeg: 315,
+  distanceM: 1.5,
+  heightM: 1.4,
+  tiltDeg: 0,
+  power: 0.5,
+  kelvin: 5600,
+};
+
 function pct(value: number, min: number, max: number): number {
   if (max <= min) return 0;
   return Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
@@ -29,10 +41,32 @@ function kelvinCss(kelvin: number): string {
 export function LightProperties() {
   const rig = useRig((s) => s.rig);
   const selectedId = useRig((s) => s.selectedLightId);
+  const addLight = useRig((s) => s.addLight);
+  const removeLight = useRig((s) => s.removeLight);
   const updateLight = useRig((s) => s.updateLight);
   const selectLight = useRig((s) => s.selectLight);
   const setExposure = useRig((s) => s.setExposure);
+
+  const keyLight = rig.lights.find((l) => l.role === 'key') ?? rig.lights[0];
+  const fillLight = rig.lights.find((l) => l.role === 'fill') ?? null;
+  const extraLights = rig.lights.filter((l) => l.id !== keyLight?.id && l.id !== fillLight?.id);
   const light = rig.lights.find((l) => l.id === selectedId) ?? rig.lights[0];
+
+  function onClickFill() {
+    if (!fillLight) {
+      addLight(DEFAULT_FILL_LIGHT);
+      return;
+    }
+    selectLight(fillLight.id);
+  }
+
+  function onDisableFill() {
+    if (!fillLight) return;
+    removeLight(fillLight.id);
+    if (keyLight) {
+      selectLight(keyLight.id);
+    }
+  }
 
   return (
     <div className="inspector-root">
@@ -68,26 +102,77 @@ export function LightProperties() {
           <section className="inspector-section" aria-label="Selected light">
             <div className="inspector-section-header">
               <span className="inspector-heading">Selected light</span>
-              {rig.lights.length > 1 ? (
-                <div className="light-role-tabs" role="group" aria-label="Select light">
-                  {rig.lights.map((l) => {
-                    const isSelected = l.id === light.id;
-                    return (
-                      <button
-                        key={l.id}
-                        type="button"
-                        className={`role-tab${isSelected ? ' role-tab--active' : ''}`}
-                        aria-pressed={isSelected}
-                        onClick={() => selectLight(l.id)}
-                      >
-                        {l.role.toUpperCase()}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <span className="role-badge">{light.role.toUpperCase()}</span>
-              )}
+              <div className="light-role-tabs" role="group" aria-label="Studio lights">
+                {keyLight && (
+                  <button
+                    type="button"
+                    className={`role-tab${light.id === keyLight.id ? ' role-tab--active' : ''}`}
+                    aria-pressed={light.id === keyLight.id}
+                    onClick={() => selectLight(keyLight.id)}
+                  >
+                    KEY
+                  </button>
+                )}
+
+                {fillLight ? (
+                  <span
+                    className={`role-chip${light.id === fillLight.id ? ' role-chip--active' : ' role-chip--enabled'}`}
+                  >
+                    <button
+                      type="button"
+                      className="role-chip-main"
+                      aria-pressed={light.id === fillLight.id}
+                      title="Select Fill light"
+                      onClick={onClickFill}
+                    >
+                      <span className="role-dot role-dot--on" aria-hidden="true" />
+                      FILL
+                    </button>
+                    <button
+                      type="button"
+                      className="role-chip-remove"
+                      aria-label="Disable Fill light"
+                      title="Turn off Fill light"
+                      onClick={onDisableFill}
+                    >
+                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                        <path
+                          d="M2.25 2.25 7.75 7.75M7.75 2.25 2.25 7.75"
+                          stroke="currentColor"
+                          strokeWidth="1.4"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="role-tab role-tab--off"
+                    aria-pressed={false}
+                    title="Enable Fill light"
+                    onClick={onClickFill}
+                  >
+                    <span className="role-dot role-dot--off" aria-hidden="true" />
+                    FILL
+                  </button>
+                )}
+
+                {extraLights.map((l) => {
+                  const isSelected = l.id === light.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      className={`role-tab${isSelected ? ' role-tab--active' : ''}`}
+                      aria-pressed={isSelected}
+                      onClick={() => selectLight(l.id)}
+                    >
+                      {l.role.toUpperCase()}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Modifier subgroup */}

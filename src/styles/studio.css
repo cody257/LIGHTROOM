@@ -710,7 +710,10 @@ input {
 
 .role-tab {
   appearance: none;
-  padding: 2px 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
   border-radius: var(--r-sm);
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
@@ -734,6 +737,100 @@ input {
   background: var(--accent-muted);
   border-color: rgba(245, 201, 107, 0.35);
   color: var(--accent);
+}
+
+.role-tab--off {
+  background: transparent;
+  border: 1px dashed var(--border-default);
+  color: var(--text-muted);
+}
+
+.role-tab--off:hover {
+  background: var(--bg-elevated);
+  border-style: solid;
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.role-chip {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-elevated);
+  overflow: hidden;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.role-chip--enabled {
+  border-color: rgba(245, 201, 107, 0.22);
+}
+
+.role-chip--active {
+  background: var(--accent-muted);
+  border-color: rgba(245, 201, 107, 0.4);
+}
+
+.role-chip-main {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  padding: 3px 6px 3px 7px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.role-chip-main:hover {
+  color: var(--text-primary);
+}
+
+.role-chip--active .role-chip-main {
+  color: var(--accent);
+}
+
+.role-chip-remove {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-left: 1px solid var(--border-subtle);
+  background: transparent;
+  padding: 0 5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.role-chip-remove:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.role-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.role-dot--off {
+  border: 1.25px solid var(--text-muted);
+  background: transparent;
+}
+
+.role-dot--on {
+  background: var(--accent);
 }
 
 .inspector-subgroup {
@@ -1202,11 +1299,18 @@ input {
     min-height: 44px;
   }
 
-  .role-tab {
+  .role-tab,
+  .role-chip-main,
+  .role-chip-remove {
     min-height: 40px;
     padding: 0 var(--sp-3);
     display: inline-flex;
     align-items: center;
+  }
+
+  .role-chip-remove {
+    min-width: 36px;
+    padding: 0 var(--sp-2);
   }
 
   .subject-upload-trigger,

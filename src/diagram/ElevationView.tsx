@@ -70,6 +70,9 @@ export function ElevationView() {
   const floorRight = ORIGIN.x + 3.7 * SCALE;
   const gridRight = WIDTH - 14;
   const multiLight = rig.lights.length > 1;
+  const orderedLights = [...rig.lights].sort((a, b) =>
+    a.id === activeId ? 1 : b.id === activeId ? -1 : 0
+  );
 
   return (
     <svg
@@ -175,7 +178,7 @@ export function ElevationView() {
       </g>
 
       {/* Draggable light nodes */}
-      {rig.lights.map((l) => {
+      {orderedLights.map((l) => {
         const pos = elevationToXY(l.distanceM, l.heightM, SCALE, ORIGIN);
         const aimY = SUBJECT_HEAD_Y + Math.tan((l.tiltDeg * Math.PI) / 180) * l.distanceM;
         const aim = elevationToXY(0, aimY, SCALE, ORIGIN);

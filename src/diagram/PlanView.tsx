@@ -4,8 +4,9 @@ import { polarToXY, xyToPolar } from '../domain/geometry';
 import { kelvinToRgb } from '../domain/color';
 
 const SIZE = 320;
-const SCALE = 80; // px per metre
+const SCALE = 40; // px per metre — fits full 3.5m range (r=140) inside 320x320 with 20px margin
 const CENTER = { x: SIZE / 2, y: SIZE / 2 };
+const MAX_DISTANCE_M = 3.5;
 
 function rgbCss(kelvin: number): string {
   const [r, g, b] = kelvinToRgb(kelvin);
@@ -59,11 +60,15 @@ export function PlanView() {
       y: ((e.clientY - rect.top) / rect.height) * SIZE,
     };
     const { angleDeg, distanceM } = xyToPolar(p, CENTER, SCALE);
-    updateLight(id, { angleDeg, distanceM: Math.min(3.5, Math.max(0.4, distanceM)) });
+    updateLight(id, { angleDeg, distanceM: Math.min(MAX_DISTANCE_M, Math.max(0.4, distanceM)) });
   }
 
   const camera = polarToXY(0, 1.4, SCALE, CENTER);
   const multiLight = rig.lights.length > 1;
+  // Paint selected light last so it stays on top when two lights are near each other.
+  const orderedLights = [...rig.lights].sort((a, b) =>
+    a.id === activeId ? 1 : b.id === activeId ? -1 : 0
+  );
 
   return (
     <svg
@@ -73,46 +78,47 @@ export function PlanView() {
       style={{ touchAction: 'none' }}
       aria-label="Plan (top-down)"
     >
-      {/* Subtle architectural crosshairs & distance rings */}
-      <line x1={CENTER.x} y1={8} x2={CENTER.x} y2={SIZE - 8} stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
-      <line x1={8} y1={CENTER.y} x2={SIZE - 8} y2={CENTER.y} stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
+      {/* Subtle architectural crosshairs & 1m / 2m / 3m / 3.5m distance rings */}
+      <line x1={CENTER.x} y1={16} x2={CENTER.x} y2={SIZE - 16} stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
+      <line x1={16} y1={CENTER.y} x2={SIZE - 16} y2={CENTER.y} stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
       <circle cx={CENTER.x} cy={CENTER.y} r={SCALE} fill="none" stroke="rgba(255,255,255,0.09)" strokeDasharray="2 3" />
-      <circle cx={CENTER.x} cy={CENTER.y} r={SCALE * 2} fill="none" stroke="rgba(255,255,255,0.07)" strokeDasharray="2 3" />
-      <circle cx={CENTER.x} cy={CENTER.y} r={SCALE * 3} fill="none" stroke="rgba(255,255,255,0.05)" strokeDasharray="2 3" />
+      <circle cx={CENTER.x} cy={CENTER.y} r={SCALE * 2} fill="none" stroke="rgba(255,255,255,0.08)" strokeDasharray="2 3" />
+      <circle cx={CENTER.x} cy={CENTER.y} r={SCALE * 3} fill="none" stroke="rgba(255,255,255,0.07)" strokeDasharray="2 3" />
+      <circle
+        cx={CENTER.x}
+        cy={CENTER.y}
+        r={SCALE * MAX_DISTANCE_M}
+        fill="none"
+        stroke="rgba(255,255,255,0.09)"
+        strokeWidth={1}
+      />
 
       {/* Distance ring labels */}
-      <text
-        x={CENTER.x + SCALE - 4}
-        y={CENTER.y - 4}
-        fill="#68707d"
-        fontSize={9}
-        textAnchor="end"
-        className="diagram-axis-label"
-      >
-        1m
-      </text>
-      <text
-        x={SIZE - 8}
-        y={CENTER.y - 4}
-        fill="#68707d"
-        fontSize={9}
-        textAnchor="end"
-        className="diagram-axis-label"
-      >
-        2m
-      </text>
+      {[1, 2, 3].map((m) => (
+        <text
+          key={`ring-${m}`}
+          x={CENTER.x + SCALE * m - 3}
+          y={CENTER.y - 4}
+          fill="#68707d"
+          fontSize={8.5}
+          textAnchor="end"
+          className="diagram-axis-label"
+        >
+          {m}m
+        </text>
+      ))}
 
-      {/* Subtle angle ticks */}
-      <text x={CENTER.x + 4} y={18} fill="#505763" fontSize={9} className="diagram-axis-label">180°</text>
-      <text x={SIZE - 6} y={CENTER.y + 12} fill="#505763" fontSize={9} textAnchor="end" className="diagram-axis-label">90°</text>
-      <text x={6} y={CENTER.y + 12} fill="#505763" fontSize={9} className="diagram-axis-label">270°</text>
+      {/* Subtle cardinal angle ticks */}
+      <text x={CENTER.x + 4} y={13} fill="#505763" fontSize={8.5} className="diagram-axis-label">180°</text>
+      <text x={SIZE - 4} y={CENTER.y + 11} fill="#505763" fontSize={8.5} textAnchor="end" className="diagram-axis-label">90°</text>
+      <text x={4} y={CENTER.y + 11} fill="#505763" fontSize={8.5} className="diagram-axis-label">270°</text>
 
       {/* Camera axis sightline */}
       <line
         x1={CENTER.x}
-        y1={CENTER.y + 16}
+        y1={CENTER.y + 13}
         x2={camera.x}
-        y2={camera.y - 12}
+        y2={camera.y - 10}
         stroke="rgba(91, 155, 248, 0.22)"
         strokeWidth={1}
         strokeDasharray="2 3"
@@ -121,7 +127,7 @@ export function PlanView() {
       {/* Talent marker (center, facing camera) */}
       <g>
         <path
-          d={`M ${CENTER.x - 4} ${CENTER.y + 12} L ${CENTER.x} ${CENTER.y + 17} L ${CENTER.x + 4} ${CENTER.y + 12}`}
+          d={`M ${CENTER.x - 3.5} ${CENTER.y + 9.5} L ${CENTER.x} ${CENTER.y + 14} L ${CENTER.x + 3.5} ${CENTER.y + 9.5}`}
           fill="none"
           stroke="#5b9bf8"
           strokeWidth={1.5}
@@ -131,17 +137,17 @@ export function PlanView() {
         <circle
           cx={CENTER.x}
           cy={CENTER.y}
-          r={12}
+          r={9.5}
           fill="rgba(91, 155, 248, 0.2)"
           stroke="#5b9bf8"
-          strokeWidth={2}
+          strokeWidth={1.8}
         />
-        <circle cx={CENTER.x} cy={CENTER.y} r={3.5} fill="#5b9bf8" />
+        <circle cx={CENTER.x} cy={CENTER.y} r={3} fill="#5b9bf8" />
         <text
           x={CENTER.x}
-          y={CENTER.y - 18}
+          y={CENTER.y - 14}
           fill="#9ca3af"
-          fontSize={10}
+          fontSize={9.5}
           fontWeight={500}
           textAnchor="middle"
         >
@@ -152,27 +158,27 @@ export function PlanView() {
       {/* Camera indicator (0°, 1.4m) */}
       <g>
         <path
-          d={`M ${camera.x - 5} ${camera.y - 7} L ${camera.x - 7} ${camera.y - 12} L ${camera.x + 7} ${camera.y - 12} L ${camera.x + 5} ${camera.y - 7} Z`}
+          d={`M ${camera.x - 4} ${camera.y - 6} L ${camera.x - 5.5} ${camera.y - 10} L ${camera.x + 5.5} ${camera.y - 10} L ${camera.x + 4} ${camera.y - 6} Z`}
           fill="#23272f"
           stroke="rgba(255,255,255,0.28)"
           strokeWidth={1}
         />
         <rect
-          x={camera.x - 11}
-          y={camera.y - 7}
-          width={22}
-          height={14}
-          rx={3}
+          x={camera.x - 9.5}
+          y={camera.y - 6}
+          width={19}
+          height={12}
+          rx={2.5}
           fill="#1a1d22"
           stroke="rgba(255,255,255,0.3)"
           strokeWidth={1.2}
         />
-        <circle cx={camera.x} cy={camera.y} r={3} fill="none" stroke="#9ca3af" strokeWidth={1} />
+        <circle cx={camera.x} cy={camera.y} r={2.5} fill="none" stroke="#9ca3af" strokeWidth={1} />
         <text
           x={camera.x}
-          y={camera.y + 20}
+          y={camera.y + 17}
           fill="#9ca3af"
-          fontSize={10}
+          fontSize={9.5}
           textAnchor="middle"
         >
           camera
@@ -180,15 +186,18 @@ export function PlanView() {
       </g>
 
       {/* Draggable light nodes */}
-      {rig.lights.map((l) => {
+      {orderedLights.map((l) => {
         const pos = polarToXY(l.angleDeg, l.distanceM, SCALE, CENTER);
         const selected = l.id === activeId;
         const kelvinColor = rgbCss(l.kelvin);
-        const labelY = pos.y < 30 ? pos.y + 24 : pos.y - 18;
+        const labelY = pos.y < 36 ? pos.y + 22 : pos.y - 16;
+        const labelX = Math.min(SIZE - 20, Math.max(20, pos.x));
 
         return (
           <g
             key={l.id}
+            data-light-id={l.id}
+            data-light-role={l.role}
             className="diagram-light-group"
             onPointerDown={(e) => onPointerDown(l.id, e)}
             onPointerMove={(e) => onPointerMove(l.id, e)}
@@ -208,7 +217,7 @@ export function PlanView() {
               <circle
                 cx={pos.x}
                 cy={pos.y}
-                r={17}
+                r={15}
                 fill="rgba(245, 201, 107, 0.14)"
                 stroke="rgba(245, 201, 107, 0.45)"
                 strokeWidth={1}
@@ -217,7 +226,7 @@ export function PlanView() {
             <circle
               cx={pos.x}
               cy={pos.y}
-              r={12}
+              r={10.5}
               fill={kelvinColor}
               stroke={selected ? '#f5c96b' : '#2c313a'}
               strokeWidth={selected ? 2.5 : 1.5}
@@ -225,9 +234,9 @@ export function PlanView() {
             {multiLight && (
               <text
                 x={pos.x}
-                y={pos.y + 3.5}
+                y={pos.y + 3.2}
                 fill="#111214"
-                fontSize={9}
+                fontSize={8.5}
                 fontWeight={700}
                 textAnchor="middle"
                 style={{ pointerEvents: 'none' }}
@@ -236,10 +245,10 @@ export function PlanView() {
               </text>
             )}
             <text
-              x={pos.x}
+              x={labelX}
               y={labelY}
               fill={selected ? '#f2f3f5' : '#9ca3af'}
-              fontSize={10.5}
+              fontSize={10}
               fontWeight={500}
               textAnchor="middle"
               className="diagram-readout"

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { makeDefaultRig } from './store/defaults';
 import { useRig } from './store/rigStore';
 import { PRESETS } from './presets/presets';
@@ -215,5 +215,65 @@ describe('App studio UI parity', () => {
     expect(screen.getAllByAltText('capture')).toHaveLength(2);
     expect(screen.getByLabelText('Compare slot A')).toHaveTextContent('A');
     expect(screen.getByLabelText('Compare slot B')).toHaveTextContent('B');
+  });
+
+  it('keeps lights strictly inside the 320x320 PlanView bounds even at maximum 3.5m distance', () => {
+    const { container } = render(<App />);
+    const keyId = useRig.getState().rig.lights[0].id;
+
+    for (const angleDeg of [0, 90, 180, 270]) {
+      act(() => {
+        useRig.getState().updateLight(keyId, { angleDeg, distanceM: 3.5 });
+      });
+      const group = container.querySelector(`[data-light-id="${keyId}"]`);
+      expect(group).toBeInTheDocument();
+      const circles = group!.querySelectorAll('circle');
+      const nodeCircle = circles[circles.length - 1];
+      const cx = parseFloat(nodeCircle.getAttribute('cx') ?? '0');
+      const cy = parseFloat(nodeCircle.getAttribute('cy') ?? '0');
+      expect(cx).toBeGreaterThanOrEqual(20);
+      expect(cx).toBeLessThanOrEqual(300);
+      expect(cy).toBeGreaterThanOrEqual(20);
+      expect(cy).toBeLessThanOrEqual(300);
+    }
+  });
+
+  it('shows FILL unselected by default, enables and persists it across presets, and removes it on disable', () => {
+    render(<App />);
+
+    // Default state: 1 light (KEY), FILL button visible and unselected
+    expect(useRig.getState().rig.lights).toHaveLength(1);
+    const fillOffBtn = screen.getByRole('button', { name: 'FILL' });
+    expect(fillOffBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Clicking FILL enables and selects a 2nd fill light
+    fireEvent.click(fillOffBtn);
+    expect(useRig.getState().rig.lights).toHaveLength(2);
+    const fillLight = useRig.getState().rig.lights.find((l) => l.role === 'fill');
+    expect(fillLight).toBeDefined();
+    expect(useRig.getState().selectedLightId).toBe(fillLight!.id);
+
+    // Customize fill light, then switch presets — fill stays active with user settings
+    act(() => {
+      useRig.getState().updateLight(fillLight!.id, { power: 0.85, kelvin: 4000 });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Rembrandt' }));
+    expect(useRig.getState().rig.lights).toHaveLength(2);
+    const persistedFill = useRig.getState().rig.lights.find((l) => l.role === 'fill');
+    expect(persistedFill?.power).toBe(0.85);
+    expect(persistedFill?.kelvin).toBe(4000);
+
+    // Clicking Clamshell then clicking Split still keeps Fill active
+    fireEvent.click(screen.getByRole('button', { name: 'Clamshell' }));
+    expect(useRig.getState().rig.lights).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Split' }));
+    expect(useRig.getState().rig.lights).toHaveLength(2);
+    expect(useRig.getState().rig.lights.some((l) => l.role === 'fill')).toBe(true);
+
+    // Disabling Fill removes it and returns to KEY only
+    fireEvent.click(screen.getByRole('button', { name: 'Disable Fill light' }));
+    expect(useRig.getState().rig.lights).toHaveLength(1);
+    expect(useRig.getState().rig.lights[0].role).toBe('key');
+    expect(screen.getByRole('button', { name: 'FILL' })).toHaveAttribute('aria-pressed', 'false');
   });
 });

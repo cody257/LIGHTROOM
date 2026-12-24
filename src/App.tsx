@@ -20,23 +20,30 @@ const PRESET_SIGNATURES = PRESETS.map((p) => ({
   lights: p.build(),
 }));
 
+function lightMatchesTemplate(l: Light, t: Light): boolean {
+  return (
+    l.role === t.role &&
+    l.modifierSizeCm === t.modifierSizeCm &&
+    (l.feather ?? 0) === (t.feather ?? 0) &&
+    (l.grid ?? false) === (t.grid ?? false) &&
+    Math.abs(l.angleDeg - t.angleDeg) < 0.5 &&
+    Math.abs(l.distanceM - t.distanceM) < 0.02 &&
+    Math.abs(l.heightM - t.heightM) < 0.02 &&
+    Math.abs(l.tiltDeg - t.tiltDeg) < 0.5 &&
+    Math.abs(l.power - t.power) < 0.01 &&
+    l.kelvin === t.kelvin
+  );
+}
+
 function lightsMatchPreset(current: Light[], template: Light[]): boolean {
-  if (current.length !== template.length) return false;
-  return current.every((l, i) => {
-    const t = template[i];
-    return (
-      l.role === t.role &&
-      l.modifierSizeCm === t.modifierSizeCm &&
-      (l.feather ?? 0) === (t.feather ?? 0) &&
-      (l.grid ?? false) === (t.grid ?? false) &&
-      Math.abs(l.angleDeg - t.angleDeg) < 0.5 &&
-      Math.abs(l.distanceM - t.distanceM) < 0.02 &&
-      Math.abs(l.heightM - t.heightM) < 0.02 &&
-      Math.abs(l.tiltDeg - t.tiltDeg) < 0.5 &&
-      Math.abs(l.power - t.power) < 0.01 &&
-      l.kelvin === t.kelvin
-    );
-  });
+  const templateHasFill = template.some((l) => l.role === 'fill');
+  if (templateHasFill) {
+    if (current.length !== template.length) return false;
+    return current.every((l, i) => lightMatchesTemplate(l, template[i]));
+  }
+  const nonFill = current.filter((l) => l.role !== 'fill');
+  if (nonFill.length !== template.length) return false;
+  return nonFill.every((l, i) => lightMatchesTemplate(l, template[i]));
 }
 
 function BrandEmblem() {
@@ -159,6 +166,24 @@ export function App() {
     }
   }
 
+  function applyPreset(preset: (typeof PRESETS)[number]) {
+    const built = preset.build();
+    const builtHasFill = built.some((l) => l.role === 'fill');
+    const state = useRig.getState();
+    const existingFill = state.rig.lights.find((l) => l.role === 'fill');
+
+    if (!builtHasFill && existingFill) {
+      const wasEditingFill = state.selectedLightId === existingFill.id;
+      setLights([...built, existingFill]);
+      if (wasEditingFill) {
+        state.selectLight(existingFill.id);
+      }
+      return;
+    }
+
+    setLights(built);
+  }
+
   const chosen = captures.filter((c) => selected.includes(c.id));
   const compare = chosen.length === 2;
   const customSubject = subjectModel !== GENERIC_HEAD;
@@ -185,7 +210,7 @@ export function App() {
                 title={p.description}
                 aria-pressed={isActive}
                 className={`preset-btn${isActive ? ' preset-btn--active' : ''}`}
-                onClick={() => setLights(p.build())}
+                onClick={() => applyPreset(p)}
               >
                 {p.name}
               </button>
